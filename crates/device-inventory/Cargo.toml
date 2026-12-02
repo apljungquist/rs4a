@@ -14,7 +14,6 @@ clap = { workspace = true, features = ["derive", "env"] }
 dirs = { workspace = true }
 glob = { workspace = true }
 log = { workspace = true }
-semver = { workspace = true, features = ["serde"] }
 serde = { workspace = true, features = ["derive"] }
 serde_json = { workspace = true, features = ["raw_value"] }
 tokio = { workspace = true, features = ["rt", "rt-multi-thread", "macros"] }
@@ -24,4 +23,3 @@ rs4a-authentication = { workspace = true }
 rs4a-bin-utils = { workspace = true }
 rs4a-dut = { workspace = true }
 rs4a-vlt = { workspace = true }
-rs4a-vapix = { workspace = true }

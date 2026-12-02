@@ -664,9 +664,7 @@ dependencies = [
  "rs4a-authentication",
  "rs4a-bin-utils",
  "rs4a-dut",
- "rs4a-vapix",
  "rs4a-vlt",
- "semver",
  "serde",
  "serde_json",
  "tokio",
@@ -2328,6 +2326,8 @@ dependencies = [
  "rs4a-bin-utils",
  "rs4a-vapix",
  "semver",
+ "serde",
+ "serde_json",
  "tokio",
  "url",
 ]

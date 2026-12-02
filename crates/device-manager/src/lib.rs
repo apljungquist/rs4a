@@ -8,6 +8,7 @@ use url::Host;
 
 pub use crate::commands::{
     init::{InitCommand, Profile},
+    probe::ProbeCommand,
     reinit::ReinitCommand,
     restore::RestoreCommand,
     upgrade::UpgradeCommand,
@@ -74,6 +75,7 @@ impl Cli {
             Commands::Init(cmd) => cmd.exec().await,
             Commands::Reinit(cmd) => cmd.exec().await,
             Commands::Upgrade(cmd) => cmd.exec().await,
+            Commands::Probe(cmd) => cmd.exec().await,
             Commands::Completions(cmd) => {
                 cmd.exec::<Self>()?;
                 Ok(String::new())
@@ -92,6 +94,8 @@ pub enum Commands {
     Reinit(ReinitCommand),
     /// Upgrade the device firmware
     Upgrade(UpgradeCommand),
+    /// Print basic device info properties of the device as JSON
+    Probe(ProbeCommand),
     /// Generate shell completions
     ///
     /// Example: `device-manager completions zsh | source /dev/stdin`

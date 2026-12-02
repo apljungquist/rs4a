@@ -112,30 +112,22 @@ List available devices
 Usage: device-inventory list [OPTIONS]
 
 Options:
-      --probe
-          Probe devices for properties not indexed by the source
-
-      --https-self-signed
-          Accept self-signed HTTPS certificates when probing devices
+      --format <FORMAT>
+          How to print the devices
           
-          [env: AXIS_DEVICE_HTTPS_SELF_SIGNED=]
+          [default: table]
+
+          Possible values:
+          - table: A human readable table
+          - jsonl: One JSON object per device and line
+
+      --with-credentials
+          Include the username and password in JSONL output
 
       --alias <ALIAS>
           Consider only devices with a matching alias.
           
           Accepts a glob pattern.
-
-  -a, --architecture <ARCHITECTURE>
-          Consider only devices with a matching architecture
-          
-          [possible values: aarch64, armv7hf, armv7l, mips]
-
-      --firmware <FIRMWARE>
-          Consider only devices with a matching firmware version.
-          
-          Accepts the same version requirement syntax as Cargo, see <https://doc.rust-lang.org/cargo/reference/specifying-dependencies.html#version-requirement-syntax>
-          
-          Older firmware versions, which don't follow SemVer, are coerced into SemVer.
 
   -m, --model <MODEL>
           Consider only devices with a matching model.

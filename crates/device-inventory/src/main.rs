@@ -46,7 +46,7 @@ impl Cli {
             Commands::Deactivate(cmd) => cmd.exec().await?,
             Commands::Sync(cmd) => cmd.exec(&db, offline).await?,
             Commands::ForEach(cmd) => cmd.exec(db).await?,
-            Commands::List(cmd) => cmd.exec(&db, offline).await?,
+            Commands::List(cmd) => cmd.exec(&db).await?,
             Commands::Activate(cmd) => cmd.exec(db).await?,
             Commands::Remove(cmd) => cmd.exec(db).await?,
             Commands::Dump(cmd) => cmd.exec(&db).await?,

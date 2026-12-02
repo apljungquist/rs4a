@@ -17,6 +17,8 @@ device-inventory for-each sh -- -c 'echo $AXIS_DEVICE_ALIAS $AXIS_DEVICE_IP'
 device-inventory activate --alias local
 eval $(device-inventory activate --alias local)
 device-inventory list
+device-inventory list --format=jsonl
+device-inventory list --format=jsonl --with-credentials
 device-inventory remove --alias 'local'
 device-inventory list
 device-inventory remove --alias 'vlt-*'

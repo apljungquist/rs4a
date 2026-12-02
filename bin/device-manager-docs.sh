@@ -16,6 +16,7 @@ device-manager help
 device-manager help completions
 # Normal commands in alphabetical order
 device-manager help init
+device-manager help probe
 device-manager help reinit
 device-manager help restore
 device-manager help upgrade

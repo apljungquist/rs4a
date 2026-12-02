@@ -6,6 +6,7 @@ Commands:
   init         Initialize a device in setup mode
   reinit       Restore and initialize the device to a known, useful state
   upgrade      Upgrade the device firmware
+  probe        Print basic device info properties of the device as JSON
   completions  Generate shell completions
   help         Print this message or the help of the given subcommand(s)
 
@@ -39,6 +40,20 @@ Options:
   -p, --pass <PASS>              The password to use for authentication [env: AXIS_DEVICE_PASS=] [default: pass]
       --https-self-signed        Accept self-signed HTTPS certificates [env: AXIS_DEVICE_HTTPS_SELF_SIGNED=]
       --profile <PROFILE>        [default: default] [possible values: default, vlt]
+  -h, --help                     Print help
++ device-manager help probe
+Print basic device info properties of the device as JSON
+
+Usage: device-manager probe [OPTIONS] --host <HOST>
+
+Options:
+      --host <HOST>              Hostname or IP address of the device [env: AXIS_DEVICE_IP=]
+      --http-port <HTTP_PORT>    Override the default port for HTTP [env: AXIS_DEVICE_HTTP_PORT=]
+      --https-port <HTTPS_PORT>  Override the default port for HTTPS [env: AXIS_DEVICE_HTTPS_PORT=]
+  -u, --user <USER>              The username to use for authentication [env: AXIS_DEVICE_USER=] [default: root]
+  -p, --pass <PASS>              The password to use for authentication [env: AXIS_DEVICE_PASS=] [default: pass]
+      --https-self-signed        Accept self-signed HTTPS certificates [env: AXIS_DEVICE_HTTPS_SELF_SIGNED=]
+      --all                      Print all properties instead of only the most commonly useful ones
   -h, --help                     Print help
 + device-manager help reinit
 Restore and initialize the device to a known, useful state

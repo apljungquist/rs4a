@@ -22,13 +22,19 @@ export AXIS_DEVICE_HTTPS_SELF_SIGNED=0
 ++ AXIS_DEVICE_PASS=pass
 ++ AXIS_DEVICE_HTTPS_SELF_SIGNED=0
 + device-inventory list
-PRIORITIES  ALIAS  SERIAL  MODEL  ARCHITECTURE  FIRMWARE  HOST
-1           local                                         192.168.0.90
-1           vlt-8                                         195.60.68.14
+PRIORITIES  ALIAS  MODEL              HOST
+1           local                     192.168.0.90
+1           vlt-8  AXIS Q1615 Mk III  195.60.68.14
++ device-inventory list --format=jsonl
+{"alias":"local","host":"192.168.0.90","http_port":null,"https_port":null,"ssh_port":null,"https_self_signed":false,"model":null}
+{"alias":"vlt-8","host":"195.60.68.14","http_port":12051,"https_port":42051,"ssh_port":22051,"https_self_signed":true,"model":"AXIS Q1615 Mk III"}
++ device-inventory list --format=jsonl --with-credentials
+{"alias":"local","host":"192.168.0.90","http_port":null,"https_port":null,"ssh_port":null,"https_self_signed":false,"model":null,"username":"root","password":"pass"}
+{"alias":"vlt-8","host":"195.60.68.14","http_port":12051,"https_port":42051,"ssh_port":22051,"https_self_signed":true,"model":"AXIS Q1615 Mk III","username":"VLTuser","password":"nYy3cuvX"}
 + device-inventory remove --alias local
 + device-inventory list
-PRIORITIES  ALIAS  SERIAL  MODEL  ARCHITECTURE  FIRMWARE  HOST
-1           vlt-8                                         195.60.68.14
+PRIORITIES  ALIAS  MODEL              HOST
+1           vlt-8  AXIS Q1615 Mk III  195.60.68.14
 + device-inventory remove --alias 'vlt-*'
 + device-inventory list
-PRIORITIES  ALIAS  SERIAL  MODEL  ARCHITECTURE  FIRMWARE  HOST
+PRIORITIES  ALIAS  MODEL  HOST

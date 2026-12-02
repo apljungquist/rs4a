@@ -1,14 +1,5 @@
 use std::collections::{hash_map::Entry, HashMap};
 
-use anyhow::Context;
-use log::warn;
-use rs4a_vapix::apis::basic_device_info_1::{
-    AllProperties, GetAllPropertiesRequest, GetAllUnrestrictedPropertiesRequest,
-    RestrictedProperties, UnrestrictedProperties,
-};
-use tokio::task::JoinSet;
-use url::Host;
-
 use crate::{
     db::Database,
     fusion::{inventory_fingerprint, Device, DeviceFilterParser},
@@ -16,11 +7,8 @@ use crate::{
 
 struct Table {
     aliases: Vec<String>,
-    architectures: Vec<String>,
-    firmware: Vec<String>,
     hosts: Vec<String>,
     models: Vec<String>,
-    serials: Vec<String>,
     priorities: Vec<String>,
 }
 
@@ -28,30 +16,18 @@ impl Table {
     fn new() -> Self {
         Self {
             aliases: vec!["ALIAS".to_string()],
-            architectures: vec!["ARCHITECTURE".to_string()],
-            firmware: vec!["FIRMWARE".to_string()],
             hosts: vec!["HOST".to_string()],
             models: vec!["MODEL".to_string()],
-            serials: vec!["SERIAL".to_string()],
             priorities: vec!["PRIORITIES".to_string()],
         }
     }
 
-    fn push(&mut self, row: Device) {
+    fn push(&mut self, row: &Device) {
         self.aliases
             .push(row.alias().unwrap_or_default().to_string());
-        self.architectures.push(
-            row.architecture()
-                .map(|a| a.as_str().to_string())
-                .unwrap_or_default(),
-        );
-        self.firmware
-            .push(row.firmware().map(|v| v.to_string()).unwrap_or_default());
         self.hosts.push(row.host().to_string());
         self.models
             .push(row.model().unwrap_or_default().to_string());
-        self.serials
-            .push(row.serial().map(|s| s.to_string()).unwrap_or_default());
         self.priorities.push(
             row.priorities()
                 .into_iter()
@@ -64,104 +40,91 @@ impl Table {
     pub fn pretty_print(self) {
         let Self {
             aliases,
-            architectures,
-            firmware,
             hosts,
             models,
-            serials,
             priorities,
         } = self;
 
         let alias_width = 1 + aliases.iter().map(|s| s.len()).max().unwrap();
-        let firmware_width = 1 + firmware.iter().map(|s| s.len()).max().unwrap();
-        let architecture_width = 1 + architectures.iter().map(|s| s.len()).max().unwrap();
         let model_width = 1 + models.iter().map(|s| s.len()).max().unwrap();
-        let serial_width = 1 + serials.iter().map(|s| s.len()).max().unwrap();
         let priority_width = 1 + priorities.iter().map(|s| s.len()).max().unwrap();
 
-        for ((((((priority, alias), model), host), architecture), serial), firmware) in priorities
+        for (((priority, alias), model), host) in priorities
             .into_iter()
             .zip(aliases.into_iter())
             .zip(models.into_iter())
             .zip(hosts.into_iter())
-            .zip(architectures.into_iter())
-            .zip(serials.into_iter())
-            .zip(firmware.into_iter())
         {
-            println!(
-                "{priority:priority_width$} {alias:alias_width$} {serial:serial_width$} {model:model_width$} {architecture:architecture_width$} {firmware:firmware_width$} {host}"
-            );
+            println!("{priority:priority_width$} {alias:alias_width$} {model:model_width$} {host}");
         }
     }
 }
 
-#[expect(clippy::too_many_arguments, reason = "TODO: Improve this")]
-async fn probe_device(
-    offline: bool,
-    fingerprint: String,
-    host: Host,
+/// A device as printed by `--format=jsonl`.
+///
+/// This is part of the user interface;
+/// other programs may read these fields by name.
+#[derive(serde::Serialize)]
+struct Record {
+    alias: Option<String>,
+    host: String,
     http_port: Option<u16>,
     https_port: Option<u16>,
-    username: Option<String>,
-    password: Option<String>,
+    ssh_port: Option<u16>,
     https_self_signed: bool,
-) -> anyhow::Result<(String, UnrestrictedProperties, Option<RestrictedProperties>)> {
-    assert!(!offline);
-    match (username, password) {
-        (Some(username), Some(password)) => {
-            let client = rs4a_vapix::Client::builder(host)
-                .plain_port(http_port)
-                .secure_port(https_port)
-                .with_inner(|b| b.danger_accept_invalid_certs(https_self_signed))
-                .username_password(&username, &password)
-                .build()
-                .await
-                .context("Could not create client")?;
+    model: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    username: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    password: Option<String>,
+}
 
-            let AllProperties {
-                unrestricted,
-                restricted,
-            } = GetAllPropertiesRequest::new()
-                .send(&client)
-                .await?
-                .property_list;
-            Ok((fingerprint, unrestricted, Some(restricted)))
-        }
-        _ => {
-            let client = rs4a_vapix::Client::builder(host)
-                .plain_port(http_port)
-                .secure_port(https_port)
-                .with_inner(|b| b.danger_accept_invalid_certs(https_self_signed))
-                .build()
-                .await
-                .context("Could not create client")?;
-
-            let unrestricted = GetAllUnrestrictedPropertiesRequest::new()
-                .send(&client)
-                .await?
-                .property_list;
-            Ok((fingerprint, unrestricted, None))
+impl Record {
+    fn new(device: &Device, with_credentials: bool) -> Self {
+        let (username, password) = match with_credentials {
+            true => (device.username(), device.password()),
+            false => (None, None),
+        };
+        Self {
+            alias: device.alias().map(String::from),
+            host: device.host().to_string(),
+            http_port: device.http_port().flatten(),
+            https_port: device.https_port().flatten(),
+            ssh_port: device.ssh_port(),
+            https_self_signed: device.https_self_signed(),
+            model: device.model().map(String::from),
+            username,
+            password,
         }
     }
+}
+
+#[derive(Clone, Copy, Debug, Default, clap::ValueEnum)]
+enum Format {
+    /// A human readable table.
+    #[default]
+    Table,
+    /// One JSON object per device and line.
+    Jsonl,
 }
 
 #[derive(Clone, Debug, clap::Parser)]
 pub struct ListCommand {
-    /// Probe devices for properties not indexed by the source.
+    /// How to print the devices.
+    #[arg(long, value_enum, default_value_t)]
+    format: Format,
+    /// Include the username and password in JSONL output.
     #[arg(long)]
-    probe: bool,
-    /// Accept self-signed HTTPS certificates when probing devices.
-    #[arg(long, env = "AXIS_DEVICE_HTTPS_SELF_SIGNED", value_parser = clap::builder::BoolishValueParser::new())]
-    https_self_signed: bool,
+    with_credentials: bool,
     #[command(flatten)]
     device_filter: DeviceFilterParser,
 }
 
 impl ListCommand {
-    pub async fn exec(self, db: &Database, offline: bool) -> anyhow::Result<()> {
+    pub async fn exec(self, db: &Database) -> anyhow::Result<()> {
         let Self {
-            probe,
-            https_self_signed,
+            format,
+            with_credentials,
             device_filter,
         } = self;
         let device_filter = device_filter.into_filter()?;
@@ -180,52 +143,27 @@ impl ListCommand {
             };
         }
 
-        if probe {
-            let mut join_set = JoinSet::new();
-            for device in devices.values() {
-                join_set.spawn(probe_device(
-                    offline,
-                    device.fingerprint(),
-                    device.host(),
-                    device
-                        .http_port()
-                        .expect("all devices added have a http port"),
-                    device
-                        .https_port()
-                        .expect("all devices added have a https port"),
-                    device.username(),
-                    device.password(),
-                    https_self_signed,
-                ));
+        let mut devices = devices
+            .into_values()
+            .filter(|d| d.is_matched_by(&device_filter))
+            .collect::<Vec<_>>();
+        devices.sort_by(Device::cmp);
+
+        match format {
+            Format::Table => {
+                let mut table = Table::new();
+                for device in &devices {
+                    table.push(device);
+                }
+                table.pretty_print();
             }
-            for r in join_set.join_all().await {
-                match r {
-                    Ok((fingerprint, unrestricted, restricted)) => {
-                        let device = devices
-                            .get_mut(&fingerprint)
-                            .expect("Fingerprint comes from a device already in devices");
-                        device.add_unrestricted_properties(unrestricted)?;
-                        if let Some(restricted) = restricted {
-                            device.add_restricted_properties(restricted)?;
-                        }
-                    }
-                    Err(e) => {
-                        warn!("Could not get properties for a device: {e:?}");
-                    }
+            Format::Jsonl => {
+                for device in &devices {
+                    let record = serde_json::to_string(&Record::new(device, with_credentials))?;
+                    println!("{record}");
                 }
             }
         }
-
-        let mut devices = devices.into_values().collect::<Vec<_>>();
-        devices.sort_by(Device::cmp);
-
-        let mut table = Table::new();
-        for device in devices {
-            if device.is_matched_by(&device_filter) {
-                table.push(device);
-            }
-        }
-        table.pretty_print();
 
         Ok(())
     }

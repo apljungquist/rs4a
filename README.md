@@ -101,12 +101,21 @@ Commands:
   init         Initialize a device in setup mode
   reinit       Restore and initialize the device to a known, useful state
   upgrade      Upgrade the device firmware
+  probe        Print basic device info properties of the device as JSON
   completions  Generate shell completions
   help         Print this message or the help of the given subcommand(s)
 
 Options:
   -h, --help  Print help
 ```
+
+Combined with `device-inventory` and e.g. [Miller][miller], it can tabulate the properties of all devices in the inventory:
+
+```shell
+device-inventory for-each --no-fail-fast device-manager probe | mlr --ijsonl --opprint cat
+```
+
+[miller]: https://miller.readthedocs.io/
 
 #### `firmware-inventory`
 
