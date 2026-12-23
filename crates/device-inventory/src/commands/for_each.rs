@@ -38,11 +38,13 @@ impl ForEachCommand {
         let mut failed = Vec::new();
         for (alias, device) in sorted_devices {
             let mut cmd = std::process::Command::new(&program);
-            cmd.args(&arguments).env("AXIS_DEVICE_ALIAS", &alias).envs(
-                envs(&device)
-                    .into_iter()
-                    .flat_map(|(k, v)| v.map(|v| (k, v))),
-            );
+            cmd.args(&arguments).env("AXIS_DEVICE_ALIAS", &alias);
+            for (key, value) in envs(&device) {
+                match value {
+                    Some(value) => cmd.env(key, value),
+                    None => cmd.env_remove(key),
+                };
+            }
             let status = cmd.status()?;
             if !status.success() {
                 if !no_fail_fast {
